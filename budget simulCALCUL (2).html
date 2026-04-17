@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Budget mensuel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+    :root {
+        --bg: #f4f4f7;
+        --card: #ffffff;
+        --text: #222;
+        --green: #1fbf6b;
+        --red: #e53935;
+        --blue: #2563eb;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg: #111827;
+            --card: #1f2937;
+            --text: #f9fafb;
+        }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        padding: 16px;
+        font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+    }
+
+    .app {
+        max-width: 480px;
+        margin: 0 auto;
+        background: var(--card);
+        border-radius: 16px;
+        padding: 16px 16px 80px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+
+    h1 {
+        margin: 0 0 12px;
+        font-size: 1.4rem;
+        text-align: center;
+    }
+
+    .section {
+        margin-top: 16px;
+        padding: 12px;
+        border-radius: 12px;
+        background: rgba(0,0,0,0.02);
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .section-title {
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .badge {
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        color: #fff;
+    }
+
+    .badge.green { background: var(--green); }
+    .badge.red { background: var(--red); }
+
+    .btn {
+        border: none;
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        transition: transform 0.1s, box-shadow 0.1s, opacity 0.1s;
+    }
+
+    .btn:active {
+        transform: translateY(1px);
+        box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        opacity: 0.9;
+    }
+
+    .btn.green { background: var(--green); }
+    .btn.red { background: var(--red); }
+    .btn.blue { background: var(--blue); }
+    .btn.gray { background: #6b7280; }
+
+    .list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 4px;
+    }
+
+    .item {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 8px;
+        padding: 8px;
+        border-radius: 10px;
+        background: rgba(0,0,0,0.03);
+    }
+
+    .item input {
+        width: 100%;
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid rgba(0,0,0,0.12);
+        font-size: 0.9rem;
+        background: var(--card);
+        color: var(--text);
+    }
+
+    .totals {
+        margin-top: 10px;
+        font-size: 0.9rem;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .totals span.label {
+        opacity: 0.8;
+    }
+
+    .totals span.value {
+        font-weight: 600;
+    }
+
+    .totals .revenus { color: var(--green); }
+    .totals .depenses { color: var(--red); }
+
+    .summary {
+        margin-top: 18px;
+        padding: 14px;
+        border-radius: 12px;
+        text-align: center;
+        font-size: 1rem;
+        font-weight: 600;
+        background: rgba(0,0,0,0.04);
+    }
+
+    .summary span.amount {
+        font-size: 1.3rem;
+        display: block;
+        margin-top: 4px;
+    }
+
+    .summary.positive span.amount { color: var(--green); }
+    .summary.negative span.amount { color: var(--red); }
+
+    .actions {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 10px 12px calc(env(safe-area-inset-bottom, 0) + 10px);
+        background: linear-gradient(to top, rgba(15,23,42,0.95), rgba(15,23,42,0.85));
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        z-index: 50;
+    }
+
+    .actions .btn {
+        flex: 1;
+        justify-content: center;
+        font-size: 0.8rem;
+        box-shadow: none;
+    }
+
+    .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 70px;
+        transform: translateX(-50%);
+        background: #16a34a;
+        color: #fff;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+        z-index: 60;
+    }
+
+    .toast.show { opacity: 1; }
+
+    @media print {
+        body {
+            background: #fff;
+            padding: 0;
+        }
+        .app {
+            max-width: 100%;
+            margin: 0;
+            border-radius: 0;
+            box-shadow: none;
+            padding-bottom: 16px;
+        }
+        .actions, .toast { display: none !important; }
+        .section {
+            background: #fff;
+            border: 1px solid #ddd;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="app">
+    <h1>Budget mensuel</h1>
+
+    <div class="section" id="revenus-section">
+        <div class="section-header">
+            <div class="section-title">
+                <span>Revenus</span>
+                <span class="badge green">Entrées</span>
+            </div>
+            <button class="btn green" onclick="ajouterLigne('revenus')">
+                <span>+</span><span>Revenu</span>
+            </button>
+        </div>
+        <div class="list" id="liste-revenus"></div>
+        <div class="totals">
+            <span class="label">Total revenus</span>
+            <span class="value revenus" id="total-revenus">0,00 $</span>
+        </div>
+    </div>
+
+    <div class="section" id="depenses-section">
+        <div class="section-header">
+            <div class="section-title">
+                <span>Dépenses</span>
+                <span class="badge red">Sorties</span>
+            </div>
+            <button class="btn red" onclick="ajouterLigne('depenses')">
+                <span>+</span><span>Dépense</span>
+            </button>
+        </div>
+        <div class="list" id="liste-depenses"></div>
+        <div class="totals">
+            <span class="label">Total dépenses</span>
+            <span class="value depenses" id="total-depenses">0,00 $</span>
+        </div>
+    </div>
+
+    <div class="summary" id="resume">
+        Reste pour le mois :
+        <span class="amount" id="reste">0,00 $</span>
+    </div>
+</div>
+
+<div class="actions">
+    <button class="btn blue" onclick="sauvegarderManuel()">
+        💾 Sauvegarder
+    </button>
+    <button class="btn gray" onclick="exporterPDF()">
+        📄 PDF
+    </button>
+    <button class="btn red" onclick="viderTout()">
+        🗑️ Vider
+    </button>
+</div>
+
+<div class="toast" id="toast">Sauvegardé</div>
+
+<script>
+    const CLE_REV = 'bm_revenus';
+    const CLE_DEP = 'bm_depenses';
+
+    let revenus = [];
+    let depenses = [];
+
+    function charger() {
+        try {
+            revenus = JSON.parse(localStorage.getItem(CLE_REV)) || [];
+            depenses = JSON.parse(localStorage.getItem(CLE_DEP)) || [];
+        } catch (e) {
+            revenus = [];
+            depenses = [];
+        }
+        afficher();
+    }
+
+    function sauvegarderAuto() {
+        localStorage.setItem(CLE_REV, JSON.stringify(revenus));
+        localStorage.setItem(CLE_DEP, JSON.stringify(depenses));
+    }
+
+    function sauvegarderManuel() {
+        sauvegarderAuto();
+        montrerToast("Sauvegardé");
+    }
+
+    function montrerToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 1500);
+    }
+
+    function ajouterLigne(type) {
+        const cible = type === 'revenus' ? revenus : depenses;
+        cible.push({ titre: "", montant: "" });
+        sauvegarderAuto();
+        afficher();
+        setTimeout(() => focusDernierChamp(type), 50);
+    }
+
+    function focusDernierChamp(type) {
+        const listeId = type === 'revenus' ? 'liste-revenus' : 'liste-depenses';
+        const liste = document.getElementById(listeId);
+        const inputs = liste.querySelectorAll('input');
+        if (inputs.length >= 2) {
+            inputs[inputs.length - 2].focus();
+        }
+    }
+
+    function majItem(type, index, champ, valeur) {
+        const cible = type === 'revenus' ? revenus : depenses;
+        if (champ === 'montant') {
+            const num = parseFloat(valeur.replace(',', '.'));
+            cible[index][champ] = isNaN(num) ? "" : num;
+        } else {
+            cible[index][champ] = valeur;
+        }
+        sauvegarderAuto();
+        afficher();
+    }
+
+    function formaterMontant(val) {
+        const n = parseFloat(val);
+        if (isNaN(n)) return "0,00 $";
+        return n.toFixed(2).replace('.', ',') + " $";
+    }
+
+    function afficherListe(type, data, conteneurId) {
+        const cont = document.getElementById(conteneurId);
+        cont.innerHTML = "";
+        let total = 0;
+
+        data.forEach((item, index) => {
+            const montant = parseFloat(item.montant);
+            if (!isNaN(montant)) total += montant;
+
+            const div = document.createElement('div');
+            div.className = 'item';
+            div.innerHTML = `
+                <input type="text" placeholder="Titre" value="${item.titre || ""}"
+                    onchange="majItem('${type}', ${index}, 'titre', this.value)">
+                <input type="number" step="0.01" placeholder="0.00" value="${item.montant !== "" && !isNaN(montant) ? montant : ""}"
+                    onchange="majItem('${type}', ${index}, 'montant', this.value)">
+            `;
+            cont.appendChild(div);
+        });
+
+        return total;
+    }
+
+    function afficher() {
+        const totalR = afficherListe('revenus', revenus, 'liste-revenus');
+        const totalD = afficherListe('depenses', depenses, 'liste-depenses');
+
+        document.getElementById('total-revenus').textContent = formaterMontant(totalR);
+        document.getElementById('total-depenses').textContent = formaterMontant(totalD);
+
+        const reste = totalR - totalD;
+        const resume = document.getElementById('resume');
+        const champReste = document.getElementById('reste');
+
+        champReste.textContent = formaterMontant(reste);
+        resume.classList.remove('positive', 'negative');
+        if (reste > 0.005) resume.classList.add('positive');
+        else if (reste < -0.005) resume.classList.add('negative');
+    }
+
+    function viderTout() {
+        if (!confirm("Tout effacer et repartir à zéro ?")) return;
+        revenus = [];
+        depenses = [];
+        localStorage.removeItem(CLE_REV);
+        localStorage.removeItem(CLE_DEP);
+        afficher();
+        montrerToast("Page vidée");
+    }
+
+    function exporterPDF() {
+        window.print();
+    }
+
+    charger();
+</script>
+
+</body>
+</html>
+
